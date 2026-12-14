@@ -36,9 +36,11 @@ body{background:var(--bg);overflow:hidden;user-select:none;touch-action:manipula
 </head>
 <body>
 <div class="stage" id="stage"></div>
-<script src="comum/mapa.js"></script>
 <script>
 {
+let VER='';
+const q=()=>VER?'?v='+VER:'';
+function iniciar(){
 const INICIO='151:608', IDLE=90000;
 const stage=document.getElementById('stage');
 let atual=null, idle=null;
@@ -53,8 +55,8 @@ function abrir(id){
     const card=s.h>150?' card':'';
     return `<button class="spot${card}" data-i="${i}" aria-label="${esc(rot(s.n))}" style="left:${s.x/10.8}%;top:${s.y/19.2}%;width:${s.w/10.8}%;height:${s.h/19.2}%">${esc(rot(s.n))}</button>`;
   }).join('');
-  const v=t.v?`<video class="vid" src="${t.v.src}" playsinline preload="metadata" style="left:${t.v.x/10.8}%;top:${t.v.y/19.2}%;width:${t.v.w/10.8}%;height:${t.v.h/19.2}%"></video>`:'';
-  stage.innerHTML=`<img class="tela" alt="" src="telas/${fid(id)}.jpg">${v}${spots}`;
+  const v=t.v?`<video class="vid" src="${t.v.src}${q()}" playsinline preload="metadata" style="left:${t.v.x/10.8}%;top:${t.v.y/19.2}%;width:${t.v.w/10.8}%;height:${t.v.h/19.2}%"></video>`:'';
+  stage.innerHTML=`<img class="tela" alt="" src="telas/${fid(id)}.jpg${q()}">${v}${spots}`;
   const vid=stage.querySelector('video');
   if(vid){vid.onerror=()=>vid.remove();vid.onplay=zerar;vid.onended=zerar;vid.addEventListener('click',()=>vid.paused?vid.play().catch(()=>{}):vid.pause())}
   stage.querySelectorAll('.spot').forEach(b=>b.style.color='transparent');
@@ -88,6 +90,15 @@ document.addEventListener('contextmenu',e=>e.preventDefault());
 const pelaUrl=()=>{const h=(location.hash||'').slice(1).replace('-',':');return MAPA[h]?h:INICIO};
 addEventListener('hashchange',()=>{const h=pelaUrl();if(h!==atual)abrir(h)});
 abrir(pelaUrl());
+// Atualização automática: quando o totem está parado no Início, confere se há versão nova publicada
+setInterval(()=>{ if(!VER||atual!==INICIO) return;
+  fetch('versao.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim(); if(v&&v!==VER&&atual===INICIO) location.reload()}).catch(()=>{});
+},120000);
+}
+fetch('versao.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').catch(()=>'').then(v=>{
+  VER=(v||'').trim();
+  const sc=document.createElement('script'); sc.src='comum/mapa.js'+q(); sc.onload=iniciar; document.body.appendChild(sc);
+});
 }
 </script>
 </body>
